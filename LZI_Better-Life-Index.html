@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LZI – Lebensqualitäts- und Zukunftsindex</title>
+<style>
+  :root{
+    --navy:#12284c; --navy-soft:#1d3a63; --gold:#f2b134; --ink:#1d2433;
+    --grey:#6b7385; --bg:#f6f3ec; --card:#ffffff; --line:#e3ddd0;
+    --d1:#e8743b; --d2:#2f80c9; --d3:#8e5bd0; --d4:#e0518a; --d5:#2fa36b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.5 "Helvetica Neue",Arial,sans-serif;
+  }
+  header{
+    background:var(--navy); color:#fff; padding:22px 28px 20px;
+  }
+  header .kicker{color:var(--gold); font-size:12px; letter-spacing:.14em; font-weight:700}
+  header h1{margin:6px 0 4px; font-size:30px; line-height:1.15}
+  header p{margin:0; color:#cfe6ee; font-size:14px}
+  main{max-width:1180px; margin:0 auto; padding:22px 18px 60px}
+  .hint{
+    background:#fff; border:1px solid var(--line); border-left:5px solid var(--gold);
+    border-radius:6px; padding:12px 16px; font-size:14px; color:var(--grey); margin-bottom:20px;
+  }
+  .layout{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr); gap:22px; align-items:start}
+  h2{font-size:17px; color:var(--navy); margin:0 0 12px}
+  h2 span{color:var(--grey); font-weight:400; font-size:14px}
+
+  /* -------- Regler -------- */
+  .sliders{display:flex; flex-direction:column; gap:14px}
+  .slider{
+    background:var(--card); border:1px solid var(--line); border-radius:8px;
+    padding:12px 16px 10px;
+  }
+  .slider .top{display:flex; align-items:baseline; gap:10px; margin-bottom:2px}
+  .dot{width:11px; height:11px; border-radius:50%; flex:0 0 auto; transform:translateY(1px)}
+  .name{font-weight:700; font-size:15px; flex:1}
+  .val{font-weight:700; color:var(--grey); font-variant-numeric:tabular-nums; min-width:64px; text-align:right}
+  .val b{font-size:20px; color:var(--ink)}
+  .meas{font-size:12px; color:var(--grey); margin:0 0 8px; line-height:1.35}
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:8px; border-radius:4px; background:#e7e1d5}
+  input[type=range]::-moz-range-track{height:8px; border-radius:4px; background:#e7e1d5}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:var(--navy);
+    border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3); margin-top:-8px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%; background:var(--navy);
+    border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3);
+  }
+  input[type=range]:focus-visible{outline:3px solid var(--gold); outline-offset:4px; border-radius:4px}
+  .scale{display:flex; justify-content:space-between; font-size:11px; color:var(--grey); margin-top:-4px}
+  .scale i{font-style:normal}
+
+  /* -------- Ergebnis -------- */
+  .panel{position:sticky; top:18px; display:flex; flex-direction:column; gap:16px}
+  .result{background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 18px; text-align:center}
+  .result .big{font-size:52px; font-weight:800; color:var(--navy); line-height:1; font-variant-numeric:tabular-nums}
+  .result .of{font-size:13px; color:var(--grey); margin-top:2px}
+  .badge{
+    display:inline-block; margin-top:10px; padding:6px 14px; border-radius:20px;
+    color:#fff; font-weight:700; font-size:14px;
+  }
+  .delta{margin-top:10px; font-size:13px; color:var(--grey)}
+  .delta b{color:var(--ink)}
+
+  .bloom{background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 10px 6px}
+  .bloom h3{margin:0 0 6px 8px; font-size:14px; color:var(--grey); font-weight:600}
+  svg{display:block; width:100%; height:auto}
+
+  .bars{background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px}
+  .bars h3{margin:0 0 10px; font-size:14px; color:var(--grey); font-weight:600}
+  .bar{display:grid; grid-template-columns:1fr 62px; gap:8px; align-items:center; margin-bottom:8px; font-size:13px}
+  .track{height:14px; background:#eee9df; border-radius:7px; overflow:hidden}
+  .fill{height:100%; border-radius:7px; transition:width .12s linear}
+  .bar .num{text-align:right; font-variant-numeric:tabular-nums; color:var(--grey)}
+  .bar .num b{color:var(--ink)}
+
+  .scale-list{background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px}
+  .step{display:grid; grid-template-columns:96px 1fr; gap:10px; align-items:center; padding:5px 8px; border-radius:5px; font-size:13px}
+  .step .rng{color:var(--grey); font-variant-numeric:tabular-nums}
+  .step.active{background:var(--navy); color:#fff}
+  .step.active .rng{color:var(--gold)}
+
+  .reset{
+    background:var(--navy); color:#fff; border:0; border-radius:6px; padding:11px 16px;
+    font-size:14px; font-weight:700; cursor:pointer;
+  }
+  .reset:hover{background:var(--navy-soft)}
+  footer{max-width:1180px; margin:0 auto; padding:0 18px 40px; color:var(--grey); font-size:12.5px}
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .panel{position:static}
+    header h1{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">WOHLSTANDSINDIKATOR</div>
+  <h1>LZI – Lebensqualitäts- und Zukunftsindex</h1>
+  <p>Stell ein, wie wichtig dir jede Dimension ist – und wie dein Land dasteht. Der Gesamtwert rechnet sich sofort neu.</p>
+</header>
+
+<main>
+  <div class="hint">
+    <b>Ziehen, nicht tippen:</b> Bewege die Regler für die <b>Wichtigkeit</b> (0 bis 10) und darunter für die
+    <b>Stufe</b>, auf der die Dimension steht (1 = bester Wert, 5 = schlechtester Wert). Die Gewichte
+    ergeben immer zusammen 100 %. <b>0</b> heißt: Diese Dimension zählt für dich nicht.
+  </div>
+
+  <div class="layout">
+    <section>
+      <h2>Deine Gewichtung und die Stufen <span>– alles mit der Maus</span></h2>
+      <div class="sliders" id="sliders"></div>
+    </section>
+
+    <aside class="panel">
+      <div class="result">
+        <div class="big" id="total">3,00</div>
+        <div class="of">Gesamtwert LZI (Skala 1,00 bis 5,00)</div>
+        <div class="badge" id="badge">Stufe 3 – Mittlerer Wohlstand</div>
+        <div class="delta" id="delta"></div>
+      </div>
+
+      <div class="bloom">
+        <h3>Deine Blüte</h3>
+        <svg id="bloom" viewBox="0 0 240 200" role="img" aria-label="Blüte mit fünf Blättern"></svg>
+      </div>
+
+      <div class="bars">
+        <h3>Beitrag der Dimensionen am Gesamtwert</h3>
+        <div id="bars"></div>
+      </div>
+
+      <div class="scale-list" id="scaleList"></div>
+      <button class="reset" id="reset">Alles zurücksetzen</button>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  Der Gesamtwert ist der gewichtete Mittelwert der fünf Stufen:
+  materielle Teilhabe × Gewicht + Infrastruktur × Gewicht + persönliche Lebensqualität × Gewicht +
+  gesellschaftliche Lebensqualität × Gewicht + Zukunftsfähigkeit × Gewicht. Die Gewichte folgen der
+  Wichtigkeit, die du einstellst, und sind auf 100 % normiert.
+</footer>
+
+<script>
+// ---------------- Daten ----------------
+const DIMS = [
+  { key:"mw", name:"Materieller Wohlstand & wirtschaftliche Teilhabe", color:getComputedStyle(document.documentElement).getPropertyValue("--d1").trim(),
+    meas:"Kaufkraft: Ausgaben für Güter und Dienstleistungen, Nettoeinkommen für Konsum, Wohnen, Freizeit und Ersparnis; Arbeitslosenquote.",
+    stufe:3, importance:5 },
+  { key:"in", name:"Infrastruktur", color:getComputedStyle(document.documentElement).getPropertyValue("--d2").trim(),
+    meas:"Verfügbarkeit ÖPNV: Umfang und Zuverlässigkeit öffentlicher Verkehrsmittel; Zugang zu sauberem Trinkwasser.",
+    stufe:3, importance:5 },
+  { key:"pl", name:"Persönliche Lebensqualität", color:getComputedStyle(document.documentElement).getPropertyValue("--d3").trim(),
+    meas:"Bildung: Anteil mit mindestens einem Sekundarschulabschluss; Freizeitgestaltung: Zeit für Erholung und Interessen.",
+    stufe:3, importance:5 },
+  { key:"gl", name:"Gesellschaftliche Lebensqualität", color:getComputedStyle(document.documentElement).getPropertyValue("--d4").trim(),
+    meas:"Sicherheit: Kriminalitätsraten; gesellschaftlicher Zusammenhalt: ehrenamtliches Engagement.",
+    stufe:3, importance:5 },
+  { key:"zf", name:"Zukunftsfähigkeit (Ökonomie, Technologie)", color:getComputedStyle(document.documentElement).getPropertyValue("--d5").trim(),
+    meas:"Treibhausgasemissionen pro Kopf; technologische Anpassungsfähigkeit: digitale Grundkompetenzen.",
+    stufe:3, importance:5 }
+];
+
+const STUFEN = [
+  { n:1, lo:1.00, hi:1.50, label:"Sehr hoher Wohlstand",  color:"#1f9d62" },
+  { n:2, lo:1.51, hi:2.50, label:"Hoher Wohlstand",       color:"#7cc24a" },
+  { n:3, lo:2.51, hi:3.50, label:"Mittlerer Wohlstand",   color:"#e9b44c" },
+  { n:4, lo:3.51, hi:4.50, label:"Geringer Wohlstand",    color:"#e8743b" },
+  { n:5, lo:4.51, hi:5.00, label:"Mangelnder Wohlstand",  color:"#c23b2b" }
+];
+
+const fmt = v => v.toFixed(2).replace(".", ",");
+
+// ---------------- Aufbau ----------------
+const slidersEl = document.getElementById("sliders");
+
+DIMS.forEach((d, i) => {
+  const box = document.createElement("div");
+  box.className = "slider";
+  box.innerHTML = `
+    <div class="top">
+      <span class="dot" style="background:${d.color}"></span>
+      <span class="name">${d.name}</span>
+      <span class="val" id="w-${d.key}"><b>20</b> %</span>
+    </div>
+    <p class="meas">${d.meas}</p>
+    <input type="range" id="imp-${d.key}" min="0" max="10" step="1" value="${d.importance}"
+           aria-label="Wichtigkeit von ${d.name}">
+    <div class="scale"><i>0 – unwichtig</i><i>Wichtigkeit</i><i>10 – sehr wichtig</i></div>
+    <div style="height:8px"></div>
+    <input type="range" id="st-${d.key}" min="1" max="5" step="1" value="${d.stufe}"
+           aria-label="Stufe von ${d.name}">
+    <div class="scale"><i>1 – bester Wert</i><i>Stufe</i><i>5 – schlechtester Wert</i></div>
+  `;
+  slidersEl.appendChild(box);
+});
+
+const barsEl = document.getElementById("bars");
+const scaleListEl = document.getElementById("scaleList");
+DIMS.forEach(d => {
+  const b = document.createElement("div");
+  b.className = "bar";
+  b.innerHTML = `<div class="track"><div class="fill" id="bar-${d.key}" style="background:${d.color}"></div></div>
+                 <div class="num" id="barnum-${d.key}"><b>0,60</b></div>`;
+  barsEl.appendChild(b);
+});
+STUFEN.forEach(s => {
+  const e = document.createElement("div");
+  e.className = "step";
+  e.id = "step-" + s.n;
+  e.innerHTML = `<span class="rng">Stufe ${s.n} · ${fmt(s.lo)}–${fmt(s.hi)}</span><span>${s.label}</span>`;
+  scaleListEl.appendChild(e);
+});
+
+// ---------------- Rechnen ----------------
+function weights(){
+  const sum = DIMS.reduce((a, d) => a + d.importance, 0);
+  return DIMS.map(d => sum > 0 ? d.importance / sum : 0);
+}
+
+function update(){
+  const w = weights();
+  const total = DIMS.reduce((a, d, i) => a + w[i] * d.stufe, 0);
+
+  // Gewichte anzeigen
+  DIMS.forEach((d, i) => {
+    document.getElementById("w-" + d.key).innerHTML =
+      `<b>${Math.round(w[i] * 100)}</b> %`;
+    document.getElementById("bar-" + d.key).style.width =
+      (Math.max(d.stufe, total) === 0 ? 0 : (w[i] * d.stufe) / 5 * 100) + "%";
+    document.getElementById("barnum-" + d.key).innerHTML =
+      `<b>${fmt(w[i] * d.stufe)}</b> von ${fmt(w[i] * 5)}`;
+  });
+
+  document.getElementById("total").textContent = fmt(total);
+
+  const s = STUFEN.find(s => total >= s.lo - 0.004 && total <= s.hi + 0.004) || STUFEN[STUFEN.length - 1];
+  const badge = document.getElementById("badge");
+  badge.textContent = `Stufe ${s.n} – ${s.label}`;
+  badge.style.background = s.color;
+  STUFEN.forEach(x => document.getElementById("step-" + x.n).classList.toggle("active", x.n === s.n));
+
+  // Abstand zur nächstbesten Stufe
+  const idx = STUFEN.indexOf(s);
+  const el = document.getElementById("delta");
+  if (idx === 0){
+    el.innerHTML = "Das ist die <b>beste Stufe</b>. Mehr geht nicht.";
+  } else {
+    const prev = STUFEN[idx - 1];
+    el.innerHTML = `Bis <b>Stufe ${prev.n} (${prev.label})</b> fehlen noch <b>${fmt(total - prev.hi)}</b> Punkte.`;
+  }
+
+  bloom(total);
+  return total;
+}
+
+// ---------------- Blüte (Better-Life-Index-Stil) ----------------
+const svg = document.getElementById("bloom");
+const CX = 120, CY = 100;
+
+function petal(cx, cy, angleDeg, len, width, color){
+  const a = (angleDeg - 90) * Math.PI / 180;
+  const x2 = cx + Math.cos(a) * len, y2 = cy + Math.sin(a) * len;
+  const px = Math.cos(a + Math.PI / 2) * width, py = Math.sin(a + Math.PI / 2) * width;
+  const mx = cx + Math.cos(a) * len * 0.55, my = cy + Math.sin(a) * len * 0.55;
+  return `<path d="M ${cx} ${cy} Q ${mx + px} ${my + py} ${x2} ${y2}
+           Q ${mx - px} ${my - py} ${cx} ${cy} Z" fill="${color}" stroke="#fff" stroke-width="1.4" opacity="0.95"/>`;
+}
+
+function bloom(total){
+  const w = weights();
+  const parts = [];
+  DIMS.forEach((d, i) => {
+    // Länge: nach Wichtigkeit · Größe: danach, wie gut die Dimension steht
+    const len = 26 + w[i] * 260;
+    const width = 10 + w[i] * 40;
+    const share = w[i];
+    const angle = i * 360 / DIMS.length - 90;
+    parts.push(petal(CX, CY, angle, len, width, d.color));
+  });
+  svg.innerHTML = parts.join("") +
+    `<circle cx="${CX}" cy="${CY}" r="${18 + (5 - total) * 3.4}" fill="#12284c"/>` +
+    `<text x="${CX}" y="${CY + 5}" text-anchor="middle" fill="#fff" font-family="Arial"
+           font-size="15" font-weight="700">${fmt(total)}</text>`;
+}
+
+// ---------------- Ereignisse ----------------
+DIMS.forEach(d => {
+  const imp = document.getElementById("imp-" + d.key);
+  const st = document.getElementById("st-" + d.key);
+  imp.addEventListener("input", () => { d.importance = +imp.value; update(); });
+  st.addEventListener("input", () => { d.stufe = +st.value; update(); });
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  DIMS.forEach(d => {
+    d.importance = 5; d.stufe = 3;
+    document.getElementById("imp-" + d.key).value = 5;
+    document.getElementById("st-" + d.key).value = 3;
+  });
+  update();
+});
+
+update();
+</script>
+</body>
+</html>
